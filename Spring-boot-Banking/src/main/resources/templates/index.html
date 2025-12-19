@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Spring Bank | Home</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<!-- Header -->
+<div th:replace="fragments/header :: body"></div>
+
+<!-- ====================== HERO ====================== -->
+<section class="homepage-hero text-center">
+    <h1 class="hero-title">Welcome to Spring Bank 🏛️</h1>
+    <p class="hero-sub">Smart. Secure. Seamless Banking Experience.</p>
+</section>
+
+<!-- ====================== LOGIN TYPE ====================== -->
+<h2 class="section-title mt-5">🔐 Choose Login Type</h2>
+
+<div class="login-flex">
+
+    <!-- Admin Card -->
+    <div class="login-card home-login-card">
+        <h4>👨‍💼 Admin Login</h4>
+        <p>Manage accounts, slots, and system settings.</p>
+        <a href="/login" class="login-main-btn">Login as Admin</a>
+    </div>
+
+    <!-- User Card -->
+    <div class="login-card home-login-card">
+        <h4>🧑‍💳 User Login</h4>
+        <p>Access your banking dashboard instantly.</p>
+        <a href="/login" class="login-main-btn">Login as User</a>
+    </div>
+
+</div>
+
+<!-- ====================== PLATFORM OVERVIEW ====================== -->
+<h2 class="section-title mt-5">📊 Platform Overview</h2>
+
+<div class="overview-grid">
+
+    <div class="overview-card">
+        <h4>Total Accounts</h4>
+        <div class="value" id="totalAccounts">12</div>
+    </div>
+
+    <div class="overview-card">
+        <h4>Total Transactions</h4>
+        <div class="value" id="totalTransactions">85</div>
+    </div>
+
+    <div class="overview-card">
+        <h4>System Status</h4>
+        <div class="value" id="systemStatus">🟢 Online</div>
+    </div>
+
+</div>
+
+<!-- ====================== FOOTER ====================== -->
+<div class="footer mt-5">
+    © 2025 Spring Boot Banking System | Built with ❤️ & Java
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+async function loadDashboardStats() {
+    try {
+        const accountsRes = await fetch("/api/v1/accounts");
+        const txnRes = await fetch("/api/v1/transactions");
+
+        const accounts = accountsRes.ok ? await accountsRes.json() : [];
+        const txns = txnRes.ok ? await txnRes.json() : [];
+
+        document.getElementById("totalAccounts").innerText = accounts.length || 12;
+        document.getElementById("totalTransactions").innerText = txns.length || 85;
+        document.getElementById("systemStatus").innerHTML = "🟢 Online";
+    } catch (e) {
+        document.getElementById("systemStatus").innerHTML = "🔴 Offline";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", loadDashboardStats);
+</script>
+
+</body>
+</html>

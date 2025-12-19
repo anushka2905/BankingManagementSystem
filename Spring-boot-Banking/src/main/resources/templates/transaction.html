@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Transactions | Spring Bank</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <style>
+        body {
+            background: #f5f6fa;
+            font-family: "Poppins", sans-serif;
+        }
+
+        /* Center wrapper */
+        .txn-page-wrapper {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding-top: 30px;
+        }
+
+        /* Page Title */
+        .txn-title {
+            font-size: 32px;
+            font-weight: 700;
+            text-align: center;
+            color: #4c1d95;
+            margin-bottom: 20px;
+        }
+
+        /* Glass Form Card */
+        .txn-box {
+            width: 480px;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            padding: 35px 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            animation: fadeIn 0.7s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        label {
+            font-weight: 600;
+            color: #333 !important;
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            height: 48px;
+            border-radius: 12px;
+        }
+
+        /* Submit button */
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            border-radius: 40px;
+            background: #0a7d38;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            border: none;
+            transition: 0.3s ease;
+        }
+
+        .btn-submit:hover {
+            background: #0c9b45;
+            transform: translateY(-3px);
+        }
+
+        /* Back Button */
+        .back-btn {
+            margin-top: 25px;
+            padding: 10px 25px;
+            border-radius: 25px;
+            background: #4b5563;
+            color: white;
+            font-weight: 600;
+            transition: 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: #374151;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="txn-page-wrapper">
+
+    <h2 class="txn-title">💰 Make a Transaction</h2>
+
+    <form id="transactionForm" class="txn-box">
+
+        <div class="mb-3">
+            <label>Transaction Type</label>
+            <select class="form-control" id="type" required>
+                <option value="DEPOSIT">Deposit</option>
+                <option value="WITHDRAW">Withdraw</option>
+                <option value="TRANSFER">Transfer</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label>Amount (₹)</label>
+            <input type="number" class="form-control" id="amount" min="1" required>
+        </div>
+
+        <div class="mb-3" id="recipientField">
+            <label id="recipientLabel">Target Account Number</label>
+            <input type="text" class="form-control" id="recipientAccount">
+        </div>
+
+        <button class="btn-submit">Submit</button>
+
+    </form>
+
+    <a href="/user-dashboard" class="back-btn">← Back to Dashboard</a>
+</div>
+
+
+<!-- Toast Box -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:999">
+    <div id="toastBox" class="toast align-items-center text-bg-success border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMsg"></div>
+            <button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* SAME LOGIC YOU PROVIDED */
+function showToast(msg, success = true) {
+    const toastEl = document.getElementById("toastBox");
+    document.getElementById("toastMsg").innerText = msg;
+    toastEl.classList.remove("text-bg-success", "text-bg-danger");
+    toastEl.classList.add(success ? "text-bg-success" : "text-bg-danger");
+    new bootstrap.Toast(toastEl).show();
+}
+
+document.getElementById("type").addEventListener("change", e => {
+    const type = e.target.value;
+    const field = document.getElementById("recipientField");
+    const label = document.getElementById("recipientLabel");
+
+    if (type === "DEPOSIT") {
+        label.innerText = "Target Account Number";
+        field.style.display = "block";
+    } else if (type === "TRANSFER") {
+        label.innerText = "Recipient Account Number";
+        field.style.display = "block";
+    } else {
+        field.style.display = "none";
+    }
+});
+
+document.getElementById("transactionForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const type = document.getElementById("type").value;
+    const amount = Number(document.getElementById("amount").value);
+    const recipient = document.getElementById("recipientAccount").value.trim();
+    const sortCode = localStorage.getItem("sortCode");
+    const accountNumber = localStorage.getItem("accountNumber");
+
+    let url = "", body = {};
+
+    if (type === "DEPOSIT") {
+        if (!recipient) return showToast("Enter target account number", false);
+        url = "/api/v1/deposit";
+        body = { sortCode, targetAccountNo: recipient, amount };
+    }
+
+    if (type === "WITHDRAW") {
+        url = "/api/v1/withdraw";
+        body = { sortCode, accountNumber, amount };
+    }
+
+    if (type === "TRANSFER") {
+        if (!recipient) return showToast("Enter recipient account number", false);
+        url = "/api/v1/transactions";
+        body = {
+            sourceAccount: { sortCode, accountNumber },
+            targetAccount: { sortCode, accountNumber: recipient },
+            amount,
+            reference: "User Transfer"
+        };
+    }
+
+    try {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+
+        const output = await res.text();
+
+        if (res.ok) {
+            showToast("Transaction Successful 🎉");
+            setTimeout(() => location.reload(), 1000);
+        } else showToast("Failed: " + output, false);
+
+    } catch (err) {
+        showToast("Server error!", false);
+    }
+
+});
+</script>
+
+</body>
+</html>

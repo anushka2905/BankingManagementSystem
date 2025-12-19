@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Slot Bookings | Spring Bank</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+		    <link rel="stylesheet" th:href="@{/css/style.css}">
+	
+</head>
+
+<body class="p-4">
+
+<h2>📋 My Booked Slots</h2>
+
+<table class="table table-bordered mt-4 bg-white shadow">
+    <thead class="table-light">
+    <tr>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Service</th>
+        <th>Token</th>
+        <th>Status</th>
+    </tr>
+    </thead>
+    <tbody id="body"></tbody>
+</table>
+<a href="/user-dashboard" class="btn btn-secondary mt-2 mb-3">← Back to Dashboard</a>
+<script>
+async function loadBookings() {
+    const acc = localStorage.getItem("accountNumber");
+
+    const res = await fetch(`/api/v1/slots/my/${acc}`);
+    const list = await res.json();
+
+    document.getElementById("body").innerHTML =
+        list.map(b => `
+            <tr>
+                <td>${b.slot.date}</td>
+                <td>${b.slot.time}</td>
+                <td>${b.slot.serviceType?.serviceName}</td>
+                <td>${b.tokenNumber}</td>
+                <td>${b.status}</td>
+            </tr>
+        `).join("");
+}
+
+loadBookings();
+</script>
+
+</body>
+</html>

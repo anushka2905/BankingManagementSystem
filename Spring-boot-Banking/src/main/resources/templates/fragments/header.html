@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav class="navbar navbar-expand-lg" style="background: var(--accent-2); box-shadow: var(--shadow);">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" th:href="@{/}" style="color:#3f3a36;">
+            🏦 Spring Bank
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div id="navMenu" class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto gap-2">
+                <li class="nav-item">
+                    <a th:href="@{/login}" class="btn btn-modern btn-sm">Login</a>
+                </li>
+                <li class="nav-item">
+                    <a th:href="@{/register}" class="btn btn-outline-secondary btn-pill">Register</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+</body>
+</html>

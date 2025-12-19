@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Register | Spring Bank</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    	    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+
+
+    <style>
+        /* Full Center Layout */
+        body {
+            background: #f5f6fa;
+            font-family: "Poppins", sans-serif;
+        }
+
+        .register-wrapper {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Card Box */
+        .register-card {
+            width: 420px;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(14px);
+            border-radius: 22px;
+            padding: 35px;
+            border: 1px solid rgba(0,0,0,0.08);
+            box-shadow: 0px 10px 28px rgba(0,0,0,0.12);
+            animation: fadeIn 0.7s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Title */
+        .register-title {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #1e1e1e;
+        }
+
+        /* Inputs */
+        .register-card .form-control,
+        .register-card .form-select {
+            height: 48px;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+            background: rgba(255,255,255,0.95);
+            font-weight: 500;
+        }
+
+        /* Button */
+        .btn-register {
+            width: 100%;
+            padding: 12px;
+            border-radius: 35px;
+            background: linear-gradient(135deg, #6d28d9, #9b4dff);
+            color: white;
+            font-weight: 600;
+            border: none;
+            margin-top: 10px;
+            box-shadow: 0px 5px 15px rgba(0,0,0,0.15);
+            transition: 0.3s ease;
+        }
+
+        .btn-register:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, #7440dd, #b78bff);
+        }
+
+        .footer-link {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .footer-link a {
+            color: #6d28d9;
+            font-weight: 600;
+        }
+
+        /* Back Button */
+        .back-btn {
+            margin-top: 15px;
+            display: block;
+            text-align: center;
+            border-radius: 30px;
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="register-wrapper">
+    <div class="register-card">
+
+        <h2 class="register-title">Create Your Account 🏦</h2>
+
+        <div id="alertBox" class="alert" style="display:none"></div>
+
+        <form id="registerForm">
+
+            <div class="mb-3">
+                <label class="form-label">Bank Name</label>
+                <input type="text" id="bankName" class="form-control" placeholder="e.g. Spring Bank">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="ownerName" class="form-control" placeholder="Enter your full name">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Register As</label>
+                <select class="form-select" id="role">
+                    <option value="USER">User</option>
+                    
+                </select>
+            </div>
+
+            <button type="submit" class="btn-register">Register</button>
+
+        </form>
+
+        <p class="footer-link">
+            Already have an account? <a href="/login">Login here</a>
+        </p>
+
+        <a href="/" class="btn btn-secondary back-btn">← Back to Dashboard</a>
+
+    </div>
+</div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const alertBox = document.getElementById("alertBox");
+
+        function showAlert(type, message) {
+            alertBox.className = "alert alert-" + type;
+            alertBox.textContent = message;
+            alertBox.style.display = "block";
+            setTimeout(() => alertBox.style.display = "none", 4000);
+        }
+
+        // 🚀 Handle Registration
+        document.getElementById("registerForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const bankName = document.getElementById("bankName").value.trim();
+            const ownerName = document.getElementById("ownerName").value.trim();
+            const role = document.getElementById("role").value;
+
+            if (!bankName || !ownerName) {
+                showAlert("warning", "⚠️ Please fill in all fields!");
+                return;
+            }
+
+            try {
+                const response = await fetch("/api/v1/accounts", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ bankName, ownerName })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    showAlert("success", `✅ Account created successfully! 
+                        \nSort Code: ${data.sortCode} 
+                        \nAccount No: ${data.accountNumber}`);
+
+                    // Save role locally
+                    localStorage.setItem("role", role);
+
+                    // Auto-assign ADMIN role in backend if needed
+                    if (role === "ADMIN" && ownerName.toLowerCase() === "admin") {
+                        showAlert("info", "👑 Admin privileges granted.");
+                    }
+
+                    // Redirect to login after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = "/login";
+                    }, 2000);
+                } else {
+                    const error = await response.text();
+                    showAlert("danger", "❌ Failed to create account: " + error);
+                }
+            } catch (err) {
+                console.error(err);
+                showAlert("danger", "🚫 Server error. Please try again later.");
+            }
+        });
+    </script>
+</body>
+</html>

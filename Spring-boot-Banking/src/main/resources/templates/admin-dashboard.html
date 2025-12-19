@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard | Spring Bank</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" th:href="@{/css/style.css}">
+
+</head>
+<body>
+
+<!-- 🧠 Role Check -->
+<script>
+const role = localStorage.getItem("role");
+if (!role || (role !== "ADMIN" && role !== "ROLE_ADMIN")) {
+    alert("⚠️ Unauthorized access. Please login as Admin.");
+    window.location.href = "/login";
+}
+</script>
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+<div class="col-md-3 col-lg-2 p-0 admin-sidebar">
+    <h5>🏦 Spring Bank</h5>
+
+    <ul class="nav flex-column mt-3">
+        <li class="nav-item mb-2">
+            <a href="/" class="nav-link">🏠 Home</a>
+        </li>
+
+        <li class="nav-item mb-2">
+            <a href="/admin-dashboard" class="nav-link active">🧑‍💼 Admin Dashboard</a>
+        </li>
+
+        <li class="nav-item mb-2">
+            <a href="/user-dashboard" class="nav-link">👤 User Dashboard</a>
+        </li>
+
+        <li class="nav-item mb-2">
+            <a href="/admin-slots" class="nav-link">🛠 Manage Slots</a>
+        </li>
+
+        <li class="nav-item mb-2">
+            <a href="/admin-view-bookings" class="nav-link">📘 View Bookings</a>
+        </li>
+
+        <li class="nav-item mb-2">
+            <a onclick="logout()" class="nav-link text-danger">🚪 Logout</a>
+        </li>
+    </ul>
+</div>
+
+
+        <!-- Main Content -->
+        <div class="col-md-9 col-lg-10 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2>Admin Dashboard 🧑‍💼</h2>
+                    <h6 id="adminWelcome" class="text-muted"></h6>
+                </div>
+                <div>
+                    <button id="refreshBtn" class="btn btn-outline-primary btn-sm me-2">🔄 Refresh</button>
+                    <button id="logoutBtn" class="btn btn-outline-danger btn-sm">🚪 Logout</button>
+                 	<button id="admin-slots" class="btn btn-outline-danger btn-sm">🛠 Manage Slots</button>
+                    <button id="admin-view-bookings" class="btn btn-outline-danger btn-sm">📘 View All Bookings</button>
+
+                    
+                </div>
+            </div>
+<p class="admin-description">
+    Manage all customer accounts — view, edit, search and delete them easily.
+</p>
+
+            <!-- Search Section -->
+            <div class="card mb-3 shadow-sm">
+                <div class="card-body">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-4">
+                            <input id="searchBank" type="text" class="form-control" placeholder="🏦 Search by Bank Name">
+                        </div>
+                        <div class="col-md-4">
+                            <input id="searchOwner" type="text" class="form-control" placeholder="👤 Search by Owner Name">
+                        </div>
+                        <div class="col-md-4 d-flex justify-content-end">
+                            <button id="clearFilterBtn" class="btn btn-outline-secondary btn-sm">Clear Filters</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accounts Table -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <strong>All Accounts</strong>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Bank Name</th>
+                                    <th>Sort Code</th>
+                                    <th>Account Number</th>
+                                    <th>Owner Name</th>
+                                    <th class="text-end">Balance (₹)</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="accountsTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-3">Loading accounts...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ==================== EDIT MODAL ==================== -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Account</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="editId">
+
+        <div class="mb-3">
+          <label>Bank Name</label>
+          <input type="text" id="editBankName" class="form-control">
+        </div>
+
+        <div class="mb-3">
+          <label>Owner Name</label>
+          <input type="text" id="editOwnerName" class="form-control">
+        </div>
+
+        <div class="mb-3">
+          <label>Balance (₹)</label>
+          <input type="number" id="editBalance" class="form-control">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEdit()">Save</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ==================== DELETE MODAL ==================== -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Delete Account</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        Are you sure you want to delete this account?
+        <input type="hidden" id="deleteId">
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<a href="/index" class="btn btn-secondary mt-2 mb-3">← Back to Dashboard</a>
+<!-- Bootstrap -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+let allAccounts = [];
+
+document.addEventListener("DOMContentLoaded", () => {
+    const adminName = localStorage.getItem("ownerName") || "Admin";
+    const bankName = localStorage.getItem("bankName") || "Spring Bank";
+    document.getElementById("adminWelcome").innerText = `Welcome, ${adminName} — ${bankName}`;
+    loadAccounts();
+});
+
+// 🧾 Fetch All Accounts
+async function loadAccounts() {
+    const tableBody = document.getElementById("accountsTableBody");
+    tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Loading...</td></tr>`;
+    try {
+        const response = await fetch("/api/v1/accounts/all");
+        if (response.ok) {
+            allAccounts = await response.json();
+            renderTable(allAccounts);
+        } else {
+            tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-3">⚠️ Failed to load accounts.</td></tr>`;
+        }
+    } catch (err) {
+        console.error("Error loading accounts:", err);
+        tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-3">🚫 Server error while fetching accounts.</td></tr>`;
+    }
+}
+
+// 🧱 Render Table
+function renderTable(accounts) {
+    const tableBody = document.getElementById("accountsTableBody");
+    if (!accounts.length) {
+        tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">No accounts found.</td></tr>`;
+        return;
+    }
+    tableBody.innerHTML = accounts.map(a => `
+        <tr>
+            <td>${a.id}</td>
+            <td>${a.bankName || '-'}</td>
+            <td>${a.sortCode || '-'}</td>
+            <td>${a.accountNumber || '-'}</td>
+            <td>${a.ownerName || '-'}</td>
+            <td class="text-end">₹${(a.currentBalance || 0).toFixed(2)}</td>
+            <td class="text-center">
+                <button class="btn btn-warning btn-sm me-2" 
+                    onclick="openEditModal(${a.id}, '${a.bankName}', '${a.ownerName}', ${a.currentBalance})">✏️ Edit</button>
+
+                <button class="btn btn-danger btn-sm" onclick="openDeleteModal(${a.id})">🗑 Delete</button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+// ================== EDIT FUNCTIONS ==================
+function openEditModal(id, bankName, ownerName, balance) {
+    document.getElementById("editId").value = id;
+    document.getElementById("editBankName").value = bankName;
+    document.getElementById("editOwnerName").value = ownerName;
+    document.getElementById("editBalance").value = balance;
+
+    new bootstrap.Modal(document.getElementById("editModal")).show();
+}
+
+async function saveEdit() {
+    const id = document.getElementById("editId").value;
+
+    const body = {
+        bankName: document.getElementById("editBankName").value,
+        ownerName: document.getElementById("editOwnerName").value,
+        currentBalance: document.getElementById("editBalance").value
+    };
+
+    const res = await fetch(`/api/v1/accounts/update/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    });
+
+    if (res.ok) {
+        alert("✔ Updated Successfully!");
+        loadAccounts();
+        bootstrap.Modal.getInstance(document.getElementById("editModal")).hide();
+    } else {
+        alert("❌ Update failed!");
+    }
+}
+
+// ================== DELETE FUNCTIONS ==================
+function openDeleteModal(id) {
+    document.getElementById("deleteId").value = id;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+
+async function confirmDelete() {
+    const id = document.getElementById("deleteId").value;
+
+    const res = await fetch(`/api/v1/accounts/delete/${id}`, {
+        method: "DELETE"
+    });
+
+    if (res.ok) {
+        alert("🗑 Deleted Successfully!");
+        loadAccounts();
+        bootstrap.Modal.getInstance(document.getElementById("deleteModal")).hide();
+    } else {
+        alert("❌ Delete failed!");
+    }
+}
+
+// ================== FILTER ==================
+document.getElementById("searchBank").addEventListener("input", filterAccounts);
+document.getElementById("searchOwner").addEventListener("input", filterAccounts);
+document.getElementById("clearFilterBtn").addEventListener("click", () => {
+    document.getElementById("searchBank").value = "";
+    document.getElementById("searchOwner").value = "";
+    renderTable(allAccounts);
+});
+
+function filterAccounts() {
+    const bank = document.getElementById("searchBank").value.toLowerCase();
+    const owner = document.getElementById("searchOwner").value.toLowerCase();
+
+    renderTable(allAccounts.filter(a =>
+        (a.bankName?.toLowerCase() || "").includes(bank) &&
+        (a.ownerName?.toLowerCase() || "").includes(owner)
+    ));
+}
+
+// ================== LOGOUT ==================
+document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.clear();
+    alert("👋 Logged out successfully!");
+    window.location.href = "/login";
+});
+
+// ================== REFRESH ==================
+document.getElementById("refreshBtn").addEventListener("click", loadAccounts);
+
+//================== MANAGE SLOTS BUTTON ==================
+document.getElementById("admin-slots").addEventListener("click", () => {
+    window.location.href = "/admin-slots";
+});
+
+//================== VIEW ALL BOOKINGS BUTTON ==================
+document.getElementById("admin-view-bookings").addEventListener("click", () => {
+    window.location.href = "/admin-view-bookings";
+});
+
+</script>
+
+</body>
+</html>

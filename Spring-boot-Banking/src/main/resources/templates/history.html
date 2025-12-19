@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Transaction History</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+        <link rel="stylesheet" th:href="@{/css/style.css}">
+
+</head>
+
+<body class="p-4">
+
+<h2>📜 Transaction History</h2>
+<a href="/user-dashboard" class="btn btn-secondary mt-2 mb-3">← Back to Dashboard</a>
+
+<div id="historyContainer" class="mt-4">Loading...</div>
+
+<script>
+async function loadHistory() {
+
+    const sortCode = localStorage.getItem("sortCode");
+    const accountNumber = localStorage.getItem("accountNumber");
+    const accountId = Number(localStorage.getItem("accountId"));
+
+    const res = await fetch(`/api/v1/transactions/${sortCode}/${accountNumber}`);
+
+    if (!res.ok) {
+        document.getElementById("historyContainer").innerHTML =
+                `<p class="text-danger">Error loading history.</p>`;
+        return;
+    }
+
+    const data = await res.json();
+
+    if (data.length === 0) {
+        document.getElementById("historyContainer").innerHTML =
+                `<p class="text-danger fs-4">No transactions found.</p>`;
+        return;
+    }
+
+    let html = `
+    	<table class="table table-bordered history-table">
+
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Reference</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+
+    `;
+
+    data.forEach(tx => {
+        const isDebit = tx.sourceAccountId === accountId;
+
+        html += `
+        <tr>
+            <td class="${isDebit ? 'debit' : 'credit'}">
+                ${isDebit ? 'Debit' : 'Credit'}
+            </td>
+            <td>₹ ${tx.amount}</td>
+            <td>${tx.sourceAccountId || "-"}</td>
+            <td>${tx.targetAccountId || "-"}</td>
+            <td>${tx.reference || "-"}</td>
+            <td>${tx.initiationDate.replace("T"," ")}</td>
+        </tr>
+        `;
+    });
+
+    html += `</tbody></table>`;
+    document.getElementById("historyContainer").innerHTML = html;
+}
+
+loadHistory();
+
+</script>
+
+</body>
+</html>
